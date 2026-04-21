@@ -5,8 +5,12 @@ import { useRouter } from 'next/router';
 const ProductDetails = ({ product }) => {
     const router = useRouter();
 
-    if (router.isFallback || !product) {
+    if (router.isFallback) {
         return <div className="text-center py-5">Loading Product Details...</div>;
+    }
+
+    if (!product) {
+        return <div className="text-center py-5">Product not found.</div>;
     }
 
     return (
@@ -45,29 +49,44 @@ const ProductDetails = ({ product }) => {
 
 export default ProductDetails;
 
-export async function getServerSideProps(context) {
-    const { id } = context.params;
+export async function getStaticPaths() {
+    try {
+        const res = await fetch("http://localhost:3000/api/products");
+        const products = await res.json();
+
+        const paths = products.map((p) => ({
+            params: { id: p._id.toString() }, 
+        }));
+
+        return { 
+            paths, 
+            fallback: 'blocking'
+        };
+    } catch (error) {
+        console.error("Error in getStaticPaths:", error);
+        return { paths: [], fallback: 'blocking' };
+    }
+}
+
+export async function getStaticProps({ params }) {
+    const { id } = params;
     
     try {
-        const res = await fetch(`http://localhost:4000/products/${id}`);
+        const res = await fetch(`http://localhost:3000/api/products/${id}`);
         
-        if (res.status === 404) {
-            return {
-                notFound: true, 
-            };
+        if (!res.ok) {
+            console.error(`Product with id ${id} not found in API`);
+            return { notFound: true };
         }
 
         const data = await res.json();
 
-        if (!data || Object.keys(data).length === 0) {
-            return { notFound: true };
-        }
-
         return {
-            props: { product: data }
+            props: { product: data },
+            revalidate: 10 
         };
     } catch (error) {
-        console.error("Fetch error:", error);
+        console.error("Fetch error in getStaticProps:", error);
         return { notFound: true };
     }
 }

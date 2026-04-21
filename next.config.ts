@@ -1,5 +1,4 @@
-import type { NextConfig } from "next";
-
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   images: {
@@ -7,13 +6,22 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'cdn.dummyjson.com',
-        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'dummyjson.com',
         pathname: '/**',
       },
       {
         protocol: 'https',
         hostname: 'via.placeholder.com',
-      }
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**', 
+      },
     ],
   },
 };

@@ -9,6 +9,8 @@ const NavBar = () => {
                     <Link className="nav-link active" href="/">Home</Link>
                     <Link className="nav-link" href="/products">Products</Link>
                     <Link className="nav-link" href="/contactus">Contact Us</Link>
+                    <Link className="nav-link" href="/cart">Cart</Link>
+                    
                 </div>
             </div>
         </nav>
