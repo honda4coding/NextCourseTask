@@ -2,9 +2,11 @@ import React, { useState, useEffect } from "react";
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '../../context/CartContext';
+import { useSession } from "next-auth/react";
 
 const ProductsComponent = ({ products }) => {
     const { addToCart } = useCart();
+    const { data: session } = useSession();
     const [items, setItems] = useState(products || []);
     const [searchQuery, setSearchQuery] = useState("");
     const [mounted, setMounted] = useState(false);
@@ -54,86 +56,110 @@ const ProductsComponent = ({ products }) => {
         item.title?.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    if (!mounted) {
-        return null;
-    }
+    const displayedItems = !session ? filteredItems.slice(0, 4) : filteredItems;
+
+    if (!mounted) return null;
 
     return (
         <div className="container py-5">
-            <div className="row mb-5 align-items-center bg-light p-4 rounded-pill shadow-sm">
+            <div className="row mb-5 g-3 align-items-center bg-white p-4 rounded-4 shadow-sm border border-light">
                 <div className="col-lg-4">
-                    <h2 className="fw-bold text-uppercase mb-0 text-primary">
-                        Our Collection
+                    <h2 className="fw-bold text-uppercase mb-0 text-primary h3">
+                        Our <span className="text-dark">Collection</span>
                     </h2>
+                    <p className="text-muted small mb-0">Total found: {filteredItems.length} products</p>
                 </div>
 
                 <div className="col-lg-8">
-                    <div className="d-flex gap-3 mt-3 mt-lg-0">
-                        <input
-                            type="text"
-                            className="form-control rounded-pill shadow-none"
-                            placeholder="Search products..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-
-                        <select
-                            className="form-select rounded-pill w-50 shadow-none"
-                            onChange={(e) => handleFilter(e.target.value)}
-                            defaultValue="all"
-                        >
-                            <option value="all">All Categories</option>
-                            <option value="beauty">Beauty</option>
-                            <option value="fragrances">Fragrances</option>
-                            <option value="furniture">Furniture</option>
-                            <option value="groceries">Groceries</option>
-                        </select>
-
-                        <Link href="/products/addform" className="btn btn-primary rounded-pill px-4 shadow-sm">
-                            + Add_New
-                        </Link>
+                    <div className="row g-2 justify-content-lg-end">
+                        <div className="col-md-5">
+                            <input
+                                type="text"
+                                className="form-control rounded-pill border-light bg-light shadow-none"
+                                placeholder="🔍 Search products..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <div className="col-md-4">
+                            <select
+                                className="form-select rounded-pill border-light bg-light shadow-none"
+                                onChange={(e) => handleFilter(e.target.value)}
+                                defaultValue="all"
+                            >
+                                <option value="all">All Categories</option>
+                                <option value="beauty">Beauty</option>
+                                <option value="fragrances">Fragrances</option>
+                                <option value="furniture">Furniture</option>
+                                <option value="groceries">Groceries</option>
+                            </select>
+                        </div>
+                        {session && (
+                            <div className="col-md-3">
+                                <Link href="/products/addform" className="btn btn-primary rounded-pill w-100 shadow-sm fw-bold">
+                                    + Add New
+                                </Link>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
 
             <div className="row g-4">
-                {filteredItems.length > 0 ? (
-                    filteredItems.map((p) => (
+                {displayedItems.length > 0 ? (
+                    displayedItems.map((p) => (
                         <div key={p._id || p.id} className="col-md-6 col-lg-4 col-xl-3">
-                            <div className="card h-100 shadow-sm border-0 transition-hover rounded-4 overflow-hidden">
-                                <div className="position-relative bg-white" style={{ height: '220px' }}>
+                            <div className="card h-100 shadow-sm border-0 transition-hover rounded-4 overflow-hidden bg-white">
+                                <div className="position-relative bg-light" style={{ height: '220px' }}>
                                     <Image
                                         src={p.thumbnail || "https://dummyjson.com/image/i/products/default.jpg"}
                                         alt={p.title}
                                         fill
                                         className="p-3"
                                         style={{ objectFit: 'contain' }}
-                                        priority={true} unoptimized
+                                        priority={true} 
+                                        unoptimized
                                     />
                                     <div className="position-absolute top-0 end-0 p-2">
-                                        <span className="badge bg-dark rounded-pill">${p.price}</span>
+                                        <span className="badge bg-dark rounded-pill px-3 py-2 shadow-sm">${p.price}</span>
                                     </div>
                                 </div>
 
-                                <div className="card-body d-flex flex-column p-4 bg-light">
-                                    <span className="text-uppercase text-primary fw-bold small mb-1">{p.category}</span>
-                                    <h5 className="card-title fw-bold text-dark mb-2 text-truncate">{p.title}</h5>
+                                <div className="card-body d-flex flex-column p-4">
+                                    <div className="mb-2">
+                                        <span className="text-uppercase text-primary fw-bold" style={{ fontSize: '0.7rem', letterSpacing: '1px' }}>
+                                            {p.category}
+                                        </span>
+                                        <h5 className="card-title fw-bold text-dark mt-1 text-truncate" title={p.title}>
+                                            {p.title}
+                                        </h5>
+                                    </div>
 
                                     <div className="d-flex gap-2 mt-auto pt-3">
-                                        <Link href={`/products/${p._id || p.id}`} className="btn btn-dark flex-grow-1 rounded-pill btn-sm fw-bold">
+                                        <Link 
+                                            href={`/products/${p._id || p.id}`} 
+                                            className="btn btn-outline-dark flex-grow-1 rounded-pill btn-sm fw-bold"
+                                        >
                                             Details
                                         </Link>
+                                        
                                         <button
                                             onClick={() => addToCart(p)}
-                                            className="btn btn-success flex-grow-1 rounded-pill btn-sm fw-bold">
-                                            Add to Cart
-                                        </button>
-                                        <button
-                                            onClick={() => handleDelete(p._id || p.id)}
-                                            className="btn btn-outline-danger rounded-circle btn-sm"
+                                            className="btn btn-primary flex-grow-1 rounded-pill btn-sm fw-bold shadow-sm"
                                         >
-                                            🗑️
+                                            Buy
                                         </button>
+
+                                        {session && (
+                                            <button
+                                                onClick={() => handleDelete(p._id || p.id)}
+                                                className="btn btn-outline-danger rounded-circle btn-sm d-flex align-items-center justify-content-center"
+                                                style={{ width: '32px', height: '32px' }}
+                                                title="Delete Product"
+                                            >
+                                                🗑️
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -141,10 +167,20 @@ const ProductsComponent = ({ products }) => {
                     ))
                 ) : (
                     <div className="col-12 text-center py-5">
-                        <h3 className="text-muted">No products found...</h3>
+                        <div className="display-1 text-light mb-3">empty</div>
+                        <h3 className="text-muted fw-light">No products matches your search...</h3>
                     </div>
                 )}
             </div>
+
+            {!session && filteredItems.length > 4 && (
+                <div className="text-center mt-5 p-5 rounded-4 bg-soft-primary border border-primary border-opacity-10">
+                    <p className="text-muted mb-3">You are viewing 4 of {filteredItems.length} products.</p>
+                    <Link href="/api/auth/signin" className="btn btn-primary rounded-pill px-5 fw-bold shadow">
+                        Sign In to See Full Collection
+                    </Link>
+                </div>
+            )}
         </div>
     );
 };

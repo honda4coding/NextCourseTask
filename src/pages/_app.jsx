@@ -5,7 +5,9 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useEffect } from "react";
 import { CartProvider } from '../context/CartContext';
-export default function App({ Component, pageProps }) {
+import { SessionProvider } from "next-auth/react";
+
+export default function App({ Component, pageProps: { session, ...pageProps } }) {
   
   useEffect(() => {
     import("bootstrap/dist/js/bootstrap.min.js");
@@ -42,21 +44,20 @@ export default function App({ Component, pageProps }) {
   }
 
   return (
-    <>
-    <CartProvider>
-
-      <div className="d-flex flex-column min-vh-100">
-        <NavBar />
-        <main className="container flex-grow-1 py-4">
-          <Component {...pageProps} />
-        </main>
-        <Footer />
-      </div>
+    <SessionProvider session={session}>
+      <CartProvider>
+        <div className="d-flex flex-column min-vh-100">
+          <NavBar />
+          <main className="container flex-grow-1 py-4">
+            <Component {...pageProps} />
+          </main>
+          <Footer />
+        </div>
       </CartProvider>
       <ToastContainer 
         position="bottom-left"
         limit={1}
       />
-    </>
+    </SessionProvider>
   );
 }
